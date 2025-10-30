@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Real-Time Tracker Prototype</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    #controls { padding: 10px; background: #f8f9fa; }
+    #map { height: 90vh; width: 100%; }
+  </style>
+</head>
+<body>
+  <div id="controls">
+    <input id="deviceId" placeholder="Enter Device ID">
+    <button id="joinBtn">Join</button>
+    <button id="leaveBtn">Leave</button>
+    <span id="status">Not connected</span>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    const socket = io(location.origin);
+    let map = L.map('map').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    let marker, polyline;
+    let deviceIdInput = document.getElementById('deviceId');
+
+    document.getElementById('joinBtn').onclick = () => {
+      const deviceId = deviceIdInput.value.trim();
+      if (!deviceId) return alert('Enter a device ID');
+      socket.emit('joinDevice', deviceId);
+      document.getElementById('status').textContent = `Joined ${deviceId}`;
+    };
+
+    socket.on('location:update', (data) => {
+      const { latitude, longitude } = data;
+      const latlng = [latitude, longitude];
+      if (!marker) {
+        marker = L.marker(latlng).addTo(map);
+        polyline = L.polyline([latlng], { color: 'blue' }).addTo(map);
+      } else {
+        marker.setLatLng(latlng);
+        polyline.addLatLng(latlng);
+      }
+      map.panTo(latlng);
+    });
+  </script>
+</body>
+</html>
